@@ -1,5 +1,9 @@
 # Changelog
 
+## 5.0.0 (2026-12-22)
+
+All the kamoca plugins move to 5.0.0 together, so they share one number again. There is no 4.x. Nothing else changes from 3.0.0.
+
 ## 3.0.0 (2026-12-22)
 
 The first release. All the kamoca plugins move to 3.0.0 together, so there is no earlier version of this one. "Changed" compares with the same parts in craft 1.3.1.
