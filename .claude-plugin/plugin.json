@@ -1,0 +1,9 @@
+{
+  "name": "code",
+  "description": "How code is written: a mandatory quality setup (lint with limits, types, tests, coverage), ATDD, clean code principles, testers, coders and auditors for the back end, the front end and E2E, and a check runner that never repeats an expensive run on the same files. Hooks hold the setup, filtered tests, English code, data-testid, E2E in a container and green checks before a push, and remind of the test first.",
+  "version": "3.0.0",
+  "license": "MIT",
+  "author": {
+    "name": "kamoca"
+  }
+}

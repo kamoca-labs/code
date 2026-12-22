@@ -1,0 +1,51 @@
+[
+  {
+    "description": "green vitest after the ATDD green asks for refactor",
+    "origin": "usage",
+    "tool_name": "Bash",
+    "tool_input": { "command": "docker compose exec -T app pnpm vitest run" },
+    "tool_response": { "stdout": " Test Files  4 passed (4)\n      Tests  21 passed (21)", "stderr": "" },
+    "inject": ["refactor-on-green"]
+  },
+  {
+    "description": "green pest on the back end asks for refactor",
+    "origin": "usage",
+    "tool_name": "Bash",
+    "tool_input": { "command": "docker compose exec -T backend php artisan test --compact" },
+    "tool_response": { "stdout": "  Tests:    48 passed (112 assertions)", "stderr": "" },
+    "inject": ["refactor-on-green"]
+  },
+  {
+    "description": "ATDD red with a pipe that hides the exit code does not ask for refactor",
+    "origin": "usage",
+    "tool_name": "Bash",
+    "tool_input": { "command": "pnpm vitest run 2>&1 | tail -20" },
+    "tool_response": { "stdout": " FAIL  tests/ticket.test.ts\n      Tests  1 failed | 20 passed (21)", "stderr": "" },
+    "inject": []
+  },
+  {
+    "description": "node --test with a failure does not ask for refactor",
+    "origin": "usage",
+    "tool_name": "Bash",
+    "tool_input": { "command": "node --test 'plugins/**/hooks/tests/*.test.ts' | grep -E '^# (pass|fail)'" },
+    "tool_response": { "stdout": "# pass 80\n# fail 1", "stderr": "" },
+    "inject": []
+  },
+  {
+    "description": "green node --test asks for refactor",
+    "origin": "usage",
+    "tool_name": "Bash",
+    "tool_input": { "command": "node --test 'plugins/**/hooks/tests/*.test.ts' | grep -E '^# (pass|fail)'" },
+    "tool_response": { "stdout": "# pass 81\n# fail 0", "stderr": "" },
+    "inject": ["refactor-on-green"]
+  },
+  {
+    "description": "a common command that mentions a test does not ask for refactor",
+    "origin": "usage",
+    "tool_name": "Bash",
+    "tool_input": { "command": "grep -rn 'describe(' tests/" },
+    "tool_response": { "stdout": "tests/a.test.ts:1:describe('a')", "stderr": "" },
+    "inject": []
+  },
+  {"description": "node --test with the default reporter and a failure does not ask for refactor", "origin": "real", "tool_name": "Bash", "tool_input": {"command": "node --test tests/e2e-container.test.ts 2>&1 | grep -E \"^(✔|✖)|^ℹ (pass|fail)\""}, "tool_response": {"stdout": "✔ denies an E2E runner on the host (220.99ms)\n✖ allows an E2E runner inside a container (44.11ms)\nℹ pass 1\nℹ fail 1", "stderr": ""}, "inject": []}
+]

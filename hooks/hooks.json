@@ -1,0 +1,40 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|MultiEdit|Write|Bash",
+        "hooks": [
+          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/rules/flow/setup-first.ts\"", "timeout": 10, "statusMessage": "code:setup-first: quality setup before the code?" }
+        ]
+      },
+      {
+        "matcher": "Edit|MultiEdit|Write",
+        "hooks": [
+          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/rules/flow/test-first.ts\"", "timeout": 10, "statusMessage": "code:test-first: a test before the code?" },
+          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/rules/flow/research-first.ts\"", "timeout": 10, "statusMessage": "code:research-first: research before infra and versions?" },
+          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/rules/language/english-code.ts\"", "timeout": 10, "statusMessage": "code:english-code: code in English?" },
+          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/rules/test/test-id.ts\"", "timeout": 10, "statusMessage": "code:test-id: interactive element with data-testid?" },
+          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/rules/test/test-skip.ts\"", "timeout": 10, "statusMessage": "code:test-skip: test skipped or focused?" },
+          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/rules/test/e2e/e2e-spec.ts\"", "timeout": 10, "statusMessage": "code:e2e-spec: E2E with page objects?" }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/rules/flow/no-shell-edit.ts\"", "timeout": 10, "statusMessage": "code:no-shell-edit: file edited by shell?" },
+          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/rules/test/e2e/e2e-container.ts\"", "timeout": 10, "statusMessage": "code:e2e-container: E2E in a container?" },
+          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/rules/test/filtered-tests.ts\"", "timeout": 10, "statusMessage": "code:filtered-tests: tests with a filter?" },
+          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/rules/flow/push-gate.ts\"", "timeout": 10, "statusMessage": "code:push-gate: checks green before the push?" }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/rules/flow/refactor-on-green.ts\"", "timeout": 10, "statusMessage": "code:refactor-on-green: suite green?" }
+        ]
+      }
+    ]
+  }
+}
