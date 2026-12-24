@@ -1,10 +1,12 @@
 import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
-import { checkState, fingerprint, logFile, projectRoot, readConfig, readResult, resultsDir, runnableChecks, saveResult, watchWithoutFiles } from '../hooks/checks.ts'
+import { stripVTControlCharacters } from 'node:util'
+import { checkState, expired, fingerprint, logFile, projectRoot, readConfig, readResult, type Result, resultsDir, runnableChecks, saveResult, watchWithoutFiles } from '../hooks/checks.ts'
 
 const USAGE = 'usage: check.ts run <name> [--force "<reason>"] | check.ts status'
 const BUSY = 3
+const UNKNOWN = 75
 const TAIL_LINES = 30
 const root = projectRoot()
 const checks = new Map(runnableChecks(readConfig(root)))
@@ -38,12 +40,25 @@ function takeLock(resource: string, name: string): () => void {
   return () => fs.rmSync(file, { force: true })
 }
 
-function report(name: string, exit: number, note: string): never {
+function readLog(name: string): string {
   const log = logFile(root, name)
-  const tail = fs.existsSync(log) ? fs.readFileSync(log, 'utf8').trimEnd().split('\n').slice(-TAIL_LINES).join('\n') : ''
-  const next = exit === 0 ? '' : '\nFix the cause, run only the failed test files with a filter, and run this check again when they pass. If the cause was the environment (a service was down), restore it and run again with --force "<reason>".'
-  process.stdout.write(`${tail}\n${exit === 0 ? 'GREEN' : 'RED'} ${name}: ${note}\nLOG ${path.relative(root, log)}${next}\nEXIT=${exit}\n`)
+  return fs.existsSync(log) ? stripVTControlCharacters(fs.readFileSync(log, 'utf8')) : ''
+}
+
+function print(name: string, label: string, exit: number, note: string, next: string): never {
+  const tail = readLog(name).trimEnd().split('\n').slice(-TAIL_LINES).join('\n')
+  process.stdout.write(`${tail}\n${label} ${name}: ${note}\nLOG ${path.relative(root, logFile(root, name))}${next && `\n${next}`}\nEXIT=${exit}\n`)
   process.exit(exit)
+}
+
+function report(name: string, exit: number, note: string): never {
+  if (exit === 0) print(name, 'GREEN', exit, note, '')
+  print(name, 'RED', exit, note, 'Fix the cause, run only the failed test files with a filter, and run this check again when they pass. If the cause was the environment (a service was down), restore it and run again with --force "<reason>".')
+}
+
+function reportUnknown(name: string, note: string, lastRed?: Result): never {
+  const kept = lastRed ? ` The last answer was red, on ${lastRed.at}, and it stays.` : ''
+  print(name, 'UNKNOWN', UNKNOWN, `${note} The tool gave no verdict, so this is not a pass and not a failure.${kept}`, 'Read the log. If the network or the source was down, run the check again later. If the tool is missing or its message changed, correct the check with setup.ts done --plan <file>. Tell the user that this was not verified.')
 }
 
 function execute(command: string, name: string): number {
@@ -60,7 +75,7 @@ function run(name: string, forced: boolean) {
   if (empty.length) fail(`"${name}" watches ${empty.join(', ')}, where git sees no file. A change there would never make the check run again. Correct "watch" with setup.ts done --plan <file>.`)
   const before = fingerprint(root, check)
   const saved = readResult(root, name)
-  if (!forced && saved?.fingerprint === before) report(name, saved.exit, `saved result of ${saved.at}. No watched file changed since then, so it did not run again.`)
+  if (!forced && saved?.fingerprint === before && !saved.unknown && !expired(saved, check)) report(name, saved.exit, `saved result of ${saved.at}. No watched file changed since then, so it did not run again.`)
   fs.mkdirSync(resultsDir(root), { recursive: true })
   fs.writeFileSync(path.join(root, '.claude', 'local', '.gitignore'), '*\n')
   const release = takeLock(check.uses ?? 'default', name)
@@ -73,8 +88,15 @@ function run(name: string, forced: boolean) {
   }
   const seconds = Math.round((Date.now() - start) / 1000)
   const unchanged = fingerprint(root, check) === before
-  saveResult(root, name, { exit, fingerprint: unchanged ? before : '', at: new Date().toISOString(), seconds })
-  report(name, exit, `ran in ${seconds} s.${unchanged ? '' : ' A watched file changed during the run, so the result is not reusable.'}`)
+  const result = { exit, fingerprint: unchanged ? before : '', at: new Date().toISOString(), seconds }
+  const note = `ran in ${seconds} s.${unchanged ? '' : ' A watched file changed during the run, so the result is not reusable.'}`
+  if (!check.verdict || new RegExp(check.verdict, 'm').test(readLog(name))) {
+    saveResult(root, name, result)
+    report(name, exit, note)
+  }
+  const lastRed = saved?.fingerprint === before && !saved.unknown && saved.exit !== 0 ? saved : undefined
+  if (!lastRed) saveResult(root, name, { ...result, unknown: true })
+  reportUnknown(name, note, lastRed)
 }
 
 function status() {

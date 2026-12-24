@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { test } from 'node:test'
-import { repo, rulePath } from '../helpers.ts'
+import { injected, repo, rulePath } from '../helpers.ts'
 import { bashRun, codeEdit, gitProject, runIn } from '../transcript.ts'
 
 test('with checks in the setup, the push waits for each check to be green on the current files', () => {
@@ -15,6 +15,18 @@ test('with checks in the setup, the push waits for each check to be green on the
   assert.strictEqual(pushed().status, 0)
   box.write('src/a.ts', 'three')
   assert.match(pushed().stderr, /coverage stale/)
+})
+
+test('a check that got no answer does not deny the push, and the message says that it is not verified', () => {
+  const advisories = { run: 'echo no network; exit 1', watch: ['src'], verdict: '^advisories (ok|FAILED)', maxAgeHours: 24 }
+  const box = repo({ 'src/a.ts': 'one', '.claude/code.json': JSON.stringify({ setup: 'done', checks: { advisories, lint: { run: 'true', watch: ['src'] } } }) })
+  const pushed = () => box.hook('push-gate', { tool_name: 'Bash', tool_input: { command: 'git push' } })
+  box.cli('check', 'run', 'advisories')
+  const denied = pushed()
+  assert.strictEqual(denied.status, 2)
+  assert.match(denied.stderr, /Found: lint never ran\./)
+  box.cli('check', 'run', 'lint')
+  assert.match(injected(pushed()) ?? '', /advisories.*not verified/)
 })
 
 const CHECKED = { 'src/upload.ts': 'a', '.claude/code.json': JSON.stringify({ setup: 'done', checks: { coverage: { run: 'true', watch: ['src'] } } }) }

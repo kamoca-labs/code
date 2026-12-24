@@ -3,10 +3,13 @@ import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 
-export type Check = { run?: string, watch?: string[], uses?: string, none?: string }
+export type Check = { run?: string, watch?: string[], uses?: string, verdict?: string, maxAgeHours?: number, none?: string }
 export type Config = { setup: 'done' | 'declined', checks?: Record<string, Check>, quote?: string, date?: string }
-export type Result = { exit: number, fingerprint: string, at: string, seconds: number }
-export type CheckState = 'green' | 'red' | 'stale' | 'never ran'
+export type Result = { exit: number, fingerprint: string, at: string, seconds: number, unknown?: boolean }
+export type CheckState = 'green' | 'red' | 'unknown' | 'stale' | 'never ran'
+
+const HOUR = 3_600_000
+const UNKNOWN_HOURS = 1
 
 export const projectRoot = (cwd?: string) => process.env.CLAUDE_PROJECT_DIR || cwd || process.cwd()
 export const configFile = (root: string) => path.join(root, '.claude', 'code.json')
@@ -50,9 +53,15 @@ export function fingerprint(root: string, check: Required<Pick<Check, 'run' | 'w
   return hash.digest('hex')
 }
 
-export function checkState(root: string, name: string, check: Required<Pick<Check, 'run' | 'watch'>>): CheckState {
+export function expired(result: Result, check: Check): boolean {
+  const limit = result.unknown ? UNKNOWN_HOURS : check.maxAgeHours
+  return limit !== undefined && Date.now() - Date.parse(result.at) > limit * HOUR
+}
+
+export function checkState(root: string, name: string, check: Required<Pick<Check, 'run' | 'watch'>> & Check): CheckState {
   const result = readResult(root, name)
   if (!result) return 'never ran'
-  if (watchWithoutFiles(root, check.watch).length || result.fingerprint !== fingerprint(root, check)) return 'stale'
+  if (watchWithoutFiles(root, check.watch).length || result.fingerprint !== fingerprint(root, check) || expired(result, check)) return 'stale'
+  if (result.unknown) return 'unknown'
   return result.exit === 0 ? 'green' : 'red'
 }
