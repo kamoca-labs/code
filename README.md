@@ -33,7 +33,7 @@ The plugin needs Node 22.18 or later. The commands appear in the next session.
 
 | Skill | What it does |
 |---|---|
-| `/code:setup` | Lint with limits (function 20 lines, file 200, 3 parameters, 2 levels, complexity 10), types, test runner, coverage and the checks of the project. |
+| `/code:setup` | Lint with limits (function 20 lines, file 200, 3 parameters, 2 levels, complexity 10), types, unused packages, licenses, known vulnerabilities, test runner, coverage and the checks of the project. |
 | `/code:code` | Writes, fixes or refactors code: test first, filtered runs, the screening of the principles. |
 | `/code:audit` | Read-only audit of a repo, a folder or a package. |
 
@@ -86,7 +86,7 @@ The hooks act in a project whose setup is done. `setup-first` and `no-shell-edit
 | `setup-first` | No production code without a setup or a recorded refusal. A subagent cannot refuse, and nobody writes `.claude/code.json` by hand. |
 | `test-first` | A reminder, once per file, when no related test changed: does this edit change a behavior? If it does, the test comes first. If not, the report says why. It never denies. |
 | `filtered-tests` | A subagent never runs the full suite or the whole E2E, except `code:test:runner`. It and the main session run the full suite only through `check.ts`. A project with up to 10 test files can run its suite directly: it takes seconds. |
-| `push-gate` | Without a CI, no push of code while a check is red, stale or never ran. |
+| `push-gate` | Without a CI, no push of code while a check is red, stale or never ran. A check that got no answer (no network) passes with a warning. |
 | `research-first` | No new infra and no pinned version without research in the session. |
 | `no-shell-edit` | No file edit through the shell. A redirect to a scratch file in the temporary folder passes. |
 | `english-code`, `test-id`, `test-skip` | Code in English, `data-testid` on interactive elements, no skipped or focused test. |
@@ -97,7 +97,7 @@ The hooks act in a project whose setup is done. `setup-first` and `no-shell-edit
 
 | Script | Use |
 |---|---|
-| `scripts/check.ts run <name>`, `status` | Runs a check of `.claude/code.json` once per state of the files. |
+| `scripts/check.ts run <name>`, `status` | Runs a check of `.claude/code.json` once per state of the files. The check of the vulnerabilities also runs again after a day. |
 | `scripts/setup.ts done`, `decline`, `status` | Records the setup or the refusal. |
 | `scripts/codebase-map.ts` | Lists what the project already has, to reuse it. |
 | `scripts/skill-budget.ts` | Characters that the skills cost in every session. |
