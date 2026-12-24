@@ -20,19 +20,22 @@ No production code before this setup. What is a visual review today becomes a ru
 
 ## The checks
 
-- One check per package and kind: `backend-lint`, `backend-coverage`, `frontend-lint`. In a project with one package: `lint`, `coverage`.
-- `lint` and `coverage` are required. If the project cannot have one, record why: `"coverage": { "none": "<reason>" }`.
-- `lint` includes the format and the types when the stack has them.
+- One check per package and kind: `backend-lint`, `backend-coverage`, `frontend-lint`. In a project with one package: `lint`, `coverage`, `advisories`.
+- `lint`, `coverage` and `advisories` are required. If the project cannot have one, record why: `"coverage": { "none": "<reason>" }`.
+- `lint` includes the format and the types when the stack has them, the packages that are declared and not used, and the licenses outside the list of the project.
+- `advisories` looks for known vulnerabilities in the dependencies. It is a check of its own because it needs the network, and its answer changes with no change in the code. It has `verdict` and `maxAgeHours` (24, unless the user wants another number), and it watches only the manifest, the lockfile and the config of the tool.
 - `coverage` runs the whole suite of the package once, with the coverage limit in the config of the runner. There is no second check for the suite without coverage: it would run the same tests twice.
 - `watch` lists every folder that can change the result, shared packages and lockfile included.
 - `uses` names the container or the database that two checks cannot share.
 - Prefer the fast form of each tool, because the check runs in full: cache of the linter and of the types, the fastest coverage provider of the runner, reports in text only.
 
+A project with a `.claude/code.json` from before `advisories` still works as it is. When this skill runs there, propose what is missing in the plan: the check `advisories`, and the unused packages and the licenses in `lint`.
+
 Coverage limit: ask the user in the plan. Propose 100% for a new project, and today's number for an old one, so it never goes down.
 
 ## When the user refuses
 
-Say in one line what is lost: no automatic lint, coverage or guard. If the user confirms, record the words: `node ${CLAUDE_PLUGIN_ROOT}/scripts/setup.ts decline --quote "<words of the user>"`. Silence, haste or "later" is not a refusal. To do the setup later, run this skill: it replaces the refusal.
+Say in one line what is lost: no automatic lint, coverage, vulnerability check or guard. If the user confirms, record the words: `node ${CLAUDE_PLUGIN_ROOT}/scripts/setup.ts decline --quote "<words of the user>"`. Silence, haste or "later" is not a refusal. To do the setup later, run this skill: it replaces the refusal.
 
 ## Limits
 
@@ -50,7 +53,7 @@ Test files are outside the limits of lines per function and per file (a `describ
 
 ## By stack
 
-The tool and the rules of each stack are in `references/stacks.md`.
+The linter, the tools for the dependencies and the `verdict` of each stack are in `references/stacks.md`.
 
 Vue or React frontend: ask whether the production build must remove `data-testid`. If yes, configure the plugin of the stack listed in `../code/references/test/test-ids.md`. Never remove the attribute from the build that runs the E2E.
 
