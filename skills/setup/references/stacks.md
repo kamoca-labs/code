@@ -22,11 +22,11 @@ They depend only on the files, so they are part of `lint`, after the linter.
 |---|---|---|
 | JS/TS | `knip --dependencies` | `license-checker-rseidelsohn --production --excludePrivatePackages --onlyAllow "MIT;ISC"` |
 | PHP | `composer-dependency-analyser` (package `shipmonk/composer-dependency-analyser`) | `license-checker check --no-dev` (package `madewithlove/license-checker`, list in `.license-checker.yml`) |
-| Python | `deptry .` | `pip-licenses --allow-only "MIT;Apache-2.0"`, in the environment of the project |
+| Python | `deptry .` | `pip-licenses --ignore-packages <the project> --allow-only "MIT;MIT License"`, in the environment of the project |
 | Go | `go mod tidy -diff` | `go-licenses check ./... --ignore <module of the project> --allowed_licenses=MIT,Apache-2.0` |
 | Rust | `cargo machete` | `cargo deny check licenses bans sources` (list in `deny.toml`) |
 
-- The list of licenses is a decision of the user. Show in the plan the licenses that the project has today, and propose the permissive ones.
+- The list of licenses is a decision of the user. Show in the plan the licenses that the project has today, and propose the permissive ones. Write each name as the tool prints it: `MIT` and `MIT License` are two names.
 - A package that the tool cannot see in use (a plugin, a macro, a dynamic import) goes to the ignore list of the tool, with the reason in the report. Never turn off the rule.
 
 ## Known vulnerabilities
@@ -36,7 +36,7 @@ The check `advisories`. One command per check, and the `verdict` of its tool:
 ```json
 {
   "npm": { "run": "npm audit", "verdict": "^(found 0|\\d+) .*vulnerabilit" },
-  "pnpm": { "run": "pnpm audit", "verdict": "^(No known|\\d+) vulnerabilities found" },
+  "pnpm": { "run": "pnpm audit", "verdict": "^(No known|\\d+) vulnerabilit(y|ies) found" },
   "Composer": { "run": "composer audit --locked", "verdict": "^(No|Found \\d+) security vulnerability advisor" },
   "Python": { "run": "pip-audit -r requirements.txt", "verdict": "^(No|Found \\d+) known vulnerabilit" },
   "Go": { "run": "govulncheck ./...", "verdict": "^(No vulnerabilities found|Your code is affected by)" },

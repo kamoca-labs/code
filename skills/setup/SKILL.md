@@ -15,7 +15,7 @@ No production code before this setup. What is a visual review today becomes a ru
 3. **Show the plan and wait for the ok**: dependencies, files to create or edit, limits, checks. Use a short table. Say in one line what the user gets.
 4. **Apply**: install with the package manager of the project, write the configs, create the `test`, `test:coverage` and `lint` scripts.
 5. **Record the checks**: write the plan file in a temporary folder and run `node ${CLAUDE_PLUGIN_ROOT}/scripts/setup.ts done --plan <file>`. It writes `.claude/code.json`, which goes to git. The format is in `../code/references/flow/checks.md`.
-6. **Run each check once**: `node ${CLAUDE_PLUGIN_ROOT}/scripts/check.ts run <name>`. Do **not** fix violations in existing code now. Report the count per rule. If there are many, set the size rules as warnings (`warn`) and say so.
+6. **Run each check once**: `node ${CLAUDE_PLUGIN_ROOT}/scripts/check.ts run <name>`. Do **not** fix violations in existing code now. Report the count per rule. If there are many, set the size rules as warnings (`warn`) and say so. The first run of `advisories` must end green or red: `UNKNOWN` with the network up means a missing tool or a wrong `verdict`. Correct the check.
 7. **Report**: touched files, the checks and their state, existing violations.
 
 ## The checks

@@ -10,7 +10,7 @@ A check is an expensive run of the whole project or of a package: lint, types, c
   "checks": {
     "backend-lint": { "run": "docker compose exec -T backend pnpm lint", "watch": ["backend", "contracts"], "uses": "backend" },
     "backend-coverage": { "run": "docker compose exec -T backend pnpm test:coverage", "watch": ["backend", "contracts"], "uses": "backend" },
-    "backend-advisories": { "run": "docker compose exec -T backend pnpm audit", "watch": ["backend/package.json", "backend/pnpm-lock.yaml"], "verdict": "^(No known|\\d+) vulnerabilities found", "maxAgeHours": 24 }
+    "backend-advisories": { "run": "docker compose exec -T backend pnpm audit", "watch": ["backend/package.json", "backend/pnpm-lock.yaml"], "verdict": "^(No known|\\d+) vulnerabilit(y|ies) found", "maxAgeHours": 24 }
   }
 }
 ```

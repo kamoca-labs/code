@@ -16,7 +16,7 @@ const REAL_OUTPUTS: Record<string, Outputs> = {
     silence: 'npm warn audit request to https://registry.npmjs.org/-/npm/v1/security/advisories/bulk failed, reason: connect ECONNREFUSED\nnpm error audit endpoint returned an error',
   },
   pnpm: {
-    answers: ['No known vulnerabilities found', '5 vulnerabilities found\nSeverity: 2 moderate | 3 high'],
+    answers: ['No known vulnerabilities found', '1 vulnerabilities found', '1 vulnerability found', '5 vulnerabilities found\nSeverity: 2 moderate | 3 high'],
     silence: 'client error (Connect)\ntcp connect error\nConnection refused (os error 61)',
   },
   Composer: {

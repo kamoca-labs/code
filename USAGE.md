@@ -11,7 +11,7 @@ You ask for a feature. Claude tries to write the first file, and `setup-first` s
   "checks": {
     "lint": { "run": "pnpm lint", "watch": ["src", "tests", "package.json"] },
     "coverage": { "run": "pnpm test:coverage", "watch": ["src", "tests", "package.json"] },
-    "advisories": { "run": "pnpm audit", "watch": ["package.json", "pnpm-lock.yaml"], "verdict": "^(No known|\\d+) vulnerabilities found", "maxAgeHours": 24 }
+    "advisories": { "run": "pnpm audit", "watch": ["package.json", "pnpm-lock.yaml"], "verdict": "^(No known|\\d+) vulnerabilit(y|ies) found", "maxAgeHours": 24 }
   }
 }
 ```
