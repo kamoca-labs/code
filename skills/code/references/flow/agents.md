@@ -46,8 +46,8 @@ Agents that share a database or a port run one after the other, or each one gets
 
 ## Rules of every agent
 
-1. Edit only the files that you own. If the work needs another file, stop and report it.
-2. Run only the tests of your part, with a filter. Never run the full suite, the coverage of the project or a check: `code:test:runner` or the main session does. Coverage of your own files is fine.
+1. Edit only the files that you own, with `Read`, then `Edit` or `Write`, never the shell (`sed -i`, `tee`, `>`, a script that writes). A scratch file needs a literal absolute path in the temporary folder, with no variable. If the work needs another file, stop and report it.
+2. Run only the tests of your part, with a filter. If you edit code, run at the end, once, the lint and the types of your files, when the stack allows it. Never run the full suite, the full coverage or the full lint, not even through a check: they belong to the coordinator, who uses `code:test:runner`. Coverage of your own files is fine.
 3. Never commit, push, or change shared state (migration, seed, reset) unless the brief allows it.
 4. Never make something pass with a trick: an empty element, a disabled lint rule, a cast that hides an error, a skipped test.
 5. When a hook denies an action, follow its message. Never get around it.
@@ -65,8 +65,7 @@ Agents that share a database or a port run one after the other, or each one gets
 
 1. Start from the red tests of the brief. Never edit a test. If a test is wrong, stop and report it with the reason.
 2. Write the smallest code that makes them pass, within the lint limits from the first draft.
-3. Run the lint and the types only of your files, when the stack allows it.
-4. A part of the brief that changes no behavior (types, config, simple wiring) needs no red test. Write it, and give the reason in `NO TEST`. For a behavior without a red test, stop and report the scenario that is missing.
+3. A part of the brief that changes no behavior (types, config, simple wiring) needs no red test. Write it, and give the reason in `NO TEST`. For a behavior without a red test, stop and report the scenario that is missing.
 
 ## Rules of an auditor
 
