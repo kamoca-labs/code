@@ -1,5 +1,20 @@
 # Changelog
 
+## 5.1.0 (2026-12-23)
+
+An older `.claude/code.json` works as before. A new setup needs the check `advisories`, or the reason why the project cannot have it.
+
+### Added
+
+- `code:setup`: the check `advisories` looks for known vulnerabilities in the dependencies. `lint` now includes the packages that are not used and the licenses outside the list. The tools for JS/TS, PHP, Python, Go and Rust are in `stacks.md`.
+- `.claude/code.json`: two optional fields. `verdict` tells an answer of the tool from a network error, and `maxAgeHours` makes a result expire.
+- `check.ts`: the state `unknown`, with exit code 75, for a run with no answer. It is never reused, and it does not replace a red result of the same files.
+- `stacks.md`: the complete setup of Rust, with `cargo fmt`, Clippy with warnings as errors and `pedantic`, `cargo-deny` and `cargo-machete`. Mutation testing is only on demand, never a check.
+
+### Changed
+
+- `push-gate`: a check that is `unknown` does not deny the push. It warns that the check is not verified, for up to one hour after the run.
+
 ## 5.0.0 (2026-12-22)
 
 All the kamoca plugins move to 5.0.0 together, so they share one number again. There is no 4.x. Nothing else changes from 3.0.0.

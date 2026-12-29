@@ -6,7 +6,9 @@ import { test } from 'node:test'
 import { repo, type Repo } from '../helpers.ts'
 
 const edit = (box: Repo, file: string) => box.hook('setup-first', { tool_name: 'Write', tool_input: { file_path: path.join(box.dir, file), content: 'x' } })
-const CHECKS = { lint: { run: 'npm run lint', watch: ['src'] }, coverage: { run: 'npm run test:coverage', watch: ['src'] } }
+const OLDER_CHECKS = { lint: { run: 'npm run lint', watch: ['src'] }, coverage: { run: 'npm run test:coverage', watch: ['src'] } }
+const ADVISORIES = { run: 'npm audit', watch: ['package.json'], verdict: 'vulnerabilit', maxAgeHours: 24 }
+const CHECKS = { ...OLDER_CHECKS, advisories: ADVISORIES }
 
 function plan(box: Repo, checks: object): string {
   const file = path.join(os.tmpdir(), `code-plan-${path.basename(box.dir)}.json`)
@@ -52,10 +54,44 @@ test('after the setup is recorded, the edit passes', () => {
 
 test('a setup without lint or without coverage is refused, unless the plan says why', () => {
   const box = repo()
-  const missing = box.cli('setup', 'done', '--plan', plan(box, { lint: CHECKS.lint }))
+  const missing = box.cli('setup', 'done', '--plan', plan(box, { lint: CHECKS.lint, advisories: ADVISORIES }))
   assert.notStrictEqual(missing.status, 0)
   assert.match(missing.stderr, /coverage/)
-  assert.strictEqual(box.cli('setup', 'done', '--plan', plan(box, { lint: CHECKS.lint, coverage: { none: 'the stack has no coverage tool' } })).status, 0)
+  assert.strictEqual(box.cli('setup', 'done', '--plan', plan(box, { ...CHECKS, coverage: { none: 'the stack has no coverage tool' } })).status, 0)
+})
+
+test('a new setup without the advisories check is refused, unless the plan says why', () => {
+  const box = repo()
+  const missing = box.cli('setup', 'done', '--plan', plan(box, OLDER_CHECKS))
+  assert.notStrictEqual(missing.status, 0)
+  assert.match(missing.stderr, /advisories/)
+  for (const accepted of [{ 'backend-advisories': ADVISORIES }, { advisories: { none: 'the project has no dependencies' } }]) {
+    const fresh = repo()
+    assert.strictEqual(fresh.cli('setup', 'done', '--plan', plan(fresh, { ...OLDER_CHECKS, ...accepted })).status, 0)
+  }
+})
+
+test('an older setup without the advisories check is recorded again with a notice, and it cannot lose the check later', () => {
+  const box = repo({ '.claude/code.json': JSON.stringify({ setup: 'done', checks: OLDER_CHECKS }) })
+  const again = box.cli('setup', 'done', '--plan', plan(box, OLDER_CHECKS))
+  assert.strictEqual(again.status, 0, again.stderr)
+  assert.match(again.stdout, /no "advisories" check/)
+  assert.strictEqual(box.cli('setup', 'done', '--plan', plan(box, CHECKS)).status, 0)
+  assert.notStrictEqual(box.cli('setup', 'done', '--plan', plan(box, OLDER_CHECKS)).status, 0)
+})
+
+test('an advisories check needs a valid verdict and a valid age', () => {
+  const box = repo()
+  for (const change of [{ verdict: undefined }, { maxAgeHours: undefined }, { verdict: '(' }, { maxAgeHours: 0 }, { maxAgeHours: '24' }]) {
+    const result = box.cli('setup', 'done', '--plan', plan(box, { ...CHECKS, advisories: { ...ADVISORIES, ...change } }))
+    assert.notStrictEqual(result.status, 0, JSON.stringify(change))
+    assert.match(result.stderr, /"advisories" needs/)
+  }
+})
+
+test('an invalid verdict is refused in any check', () => {
+  const box = repo()
+  assert.notStrictEqual(box.cli('setup', 'done', '--plan', plan(box, { ...CHECKS, lint: { ...CHECKS.lint, verdict: '(' } })).status, 0)
 })
 
 test('a check without a command or without watched folders is refused', () => {
