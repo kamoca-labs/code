@@ -28,10 +28,11 @@ Choose the model at each start, by the item, and take the smallest one that does
 | Item | Model |
 |---|---|
 | Mechanical, with a pattern to copy: one more route like the others, a unit test of a pure function | small |
-| Normal, with a clear contract and a test that proves it. Most items are here | middle |
+| Small code with a test that proves it: one behavior, a few files, a clear request | small |
+| Normal: more than one part, or a contract to respect between them | middle |
 | A hard decision, security, concurrency, money, data that can be lost, and the audit of any of these | the model of the session |
 
-Only `code:test:runner` has a fixed model, a small one, because it decides nothing. An item that came back wrong because it was too hard goes to a larger model, with what failed in the brief.
+Only `code:test:runner` has a fixed model, a small one, because it decides nothing. An item that came back wrong because it was too hard goes to a larger model, with what failed in the brief. The coordinator always reads the diff, also when the tests are green.
 
 ## The brief
 

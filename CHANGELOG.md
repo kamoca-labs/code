@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- Small code with a test that proves it goes to the small model. The middle one takes the normal item, with more than one part, and the coordinator always reads the diff.
+
 ## 5.2.0 (2026-12-29)
 
 ### Changed
