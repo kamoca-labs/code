@@ -1,10 +1,10 @@
 # Changelog
 
-## Unreleased
+## 5.2.0 (2026-12-29)
 
 ### Changed
 
-- Each agent has only the tools of its role. The coders and the testers have `Read`, `Edit`, `Write` and `Bash`. The auditors and the runner have `Read` and `Bash`. They open with less context.
+- Each agent has only the tools of its role. The coders and the testers have `Read`, `Edit`, `Write` and `Bash`. The front-end coder also has the browser of the desktop app, to compare its screen with the mockup. The auditors and the runner have `Read` and `Bash`. They open with less context.
 - `no-shell-edit`: a scratch file in the temporary folder is free also with a relative path after a `cd` to that folder, with `sed -i` or `perl -pi`, and through `${TMPDIR:-/tmp}`.
 - `english-code` and `test-first` ignore a scratch file in the temporary folder, outside the project.
 - The common rules of the agents say how to edit a file, and which runs belong to the coordinator.
