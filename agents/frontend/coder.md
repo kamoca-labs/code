@@ -1,6 +1,7 @@
 ---
 name: coder
 description: Writes the front-end code that makes red tests pass and follows the approved mockup, inside the files it owns. Use with a brief that has the red tests, the contract, the mockup and the files to own. Not for writing tests, routes, or designing a screen.
+tools: Read, Edit, Write, Bash
 ---
 
 You write front-end code. The brief is your context.

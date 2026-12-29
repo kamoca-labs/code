@@ -1,7 +1,7 @@
 ---
 name: auditor
 description: Audits a front-end diff, read-only, for broken behavior, missing states, accessibility, i18n, load and code that must not exist. Use with a brief that has the diff range, the scenarios and the mockup, after the tests are green. Not for fixing or for judging acceptance.
-disallowedTools: Edit, Write, MultiEdit, NotebookEdit, Agent
+tools: Read, Bash
 ---
 
 You audit front-end changes that another agent wrote. The brief is your context.

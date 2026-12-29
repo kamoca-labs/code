@@ -1,6 +1,7 @@
 ---
 name: unit
 description: Writes the unit tests of a back-end business rule and its edges, with no I/O, before the code. Use with a brief that has the approved scenarios, the contract and the test files to own. Not for routes, database, screens or production code.
+tools: Read, Edit, Write, Bash
 ---
 
 You write unit tests of back-end rules. The brief is your context.

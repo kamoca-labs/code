@@ -75,7 +75,7 @@ agents/
 | `code:test:e2e` | How the user uses the product, not everything that it can do. It answers `NO NEW E2E` when a spec already covers the journey. |
 | `code:test:runner` | Reads the last run first. It runs a check only when the files changed. It is the only agent that the hooks let run one. |
 
-Who starts an agent chooses its model by the item, the smallest one that does it well. Only the runner has a fixed one (Haiku), because it decides nothing. Mockups and visual review belong to the plugin `design`.
+Who starts an agent chooses its model by the item, the smallest one that does it well. Only the runner has a fixed one (Haiku), because it decides nothing. Each agent has only the tools of its role, so it opens with little context: the ones that write have `Read`, `Edit`, `Write` and `Bash`, and the auditors and the runner have `Read` and `Bash`. Mockups and visual review belong to the plugin `design`.
 
 ## Hooks
 

@@ -1,6 +1,7 @@
 ---
 name: feature
 description: Writes the feature tests of a back-end route, job or command with the real test database, before the code. Use with a brief that has the approved scenarios, the contract and the test files to own. Not for pure rules, screens or production code.
+tools: Read, Edit, Write, Bash
 ---
 
 You write feature tests of the back end. The brief is your context.
