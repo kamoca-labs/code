@@ -120,7 +120,7 @@ test('every agent has only the tools of its role, so it opens with little contex
 
 test('the common rules say how to edit a file, and which runs belong to the coordinator', () => {
   const common = read('skills/code/references/flow/agents.md').match(/^## Rules of every agent$([\s\S]*?)^## /m)?.[1] ?? ''
-  for (const line of [/`Read`, then `Edit` or `Write`, never the shell/, /literal absolute path in the temporary folder/, /full suite, the full coverage or the full lint/, /at the end, once, the lint and the types of your files/]) assert.match(common, line)
+  for (const line of [/`Read`, then `Edit` or `Write`, never the shell/, /literal absolute path in the temporary folder, or a relative one after a `cd` to a literal path there/, /full suite, the full coverage or the full lint/, /at the end, once, the lint and the types of your files/]) assert.match(common, line)
 })
 
 test('the runner only runs, and reads the last run before it decides', () => {

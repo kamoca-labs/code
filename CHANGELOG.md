@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- Each agent has only the tools of its role. The coders and the testers have `Read`, `Edit`, `Write` and `Bash`. The auditors and the runner have `Read` and `Bash`. They open with less context.
+- `no-shell-edit`: a scratch file in the temporary folder is free also with a relative path after a `cd` to that folder, with `sed -i` or `perl -pi`, and through `${TMPDIR:-/tmp}`.
+- `english-code` and `test-first` ignore a scratch file in the temporary folder, outside the project.
+- The common rules of the agents say how to edit a file, and which runs belong to the coordinator.
+
+### Fixed
+
+- `e2e-container`: the text of a heredoc is data. It no longer counts as an E2E run on the host, unless a shell runs it.
+
 ## 5.1.0 (2026-12-23)
 
 An older `.claude/code.json` works as before. A new setup needs the check `advisories`, or the reason why the project cannot have it.

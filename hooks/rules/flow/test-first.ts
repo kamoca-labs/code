@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { projectRoot } from '../../checks.ts'
-import { blocks, CODE_FILE, inject, message, readActiveInput, readTranscript, TEST_FILE, TRANSLATION_FOLDER, uncommittedFiles } from '../../lib.ts'
+import { blocks, CODE_FILE, inject, isScratch, message, readActiveInput, readTranscript, TEST_FILE, TRANSLATION_FOLDER, uncommittedFiles } from '../../lib.ts'
 
 const VISUAL_FLOW = 'design:style'
 const TYPED_VISUAL_FLOW = /^(<command-message>[^<]*<\/command-message>\n)?<command-name>\/design:style<\/command-name>/
@@ -46,7 +46,7 @@ function firstTime(): boolean {
   }
 }
 
-const production = CODE_FILE.test(shown) && !TEST_FILE.test(shown) && !TRANSLATION_FOLDER.test(shown)
+const production = CODE_FILE.test(shown) && !TEST_FILE.test(shown) && !TRANSLATION_FOLDER.test(shown) && !isScratch(file, root)
 
 if (production && !visualFlow() && !relatedTestChanged() && firstTime()) {
   inject('test-first', input, message('context.test-first', { file: shown }), 'PreToolUse')

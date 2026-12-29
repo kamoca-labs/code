@@ -88,7 +88,7 @@ The hooks act in a project whose setup is done. `setup-first` and `no-shell-edit
 | `filtered-tests` | A subagent never runs the full suite or the whole E2E, except `code:test:runner`. It and the main session run the full suite only through `check.ts`. A project with up to 10 test files can run its suite directly: it takes seconds. |
 | `push-gate` | Without a CI, no push of code while a check is red, stale or never ran. A check that got no answer (no network) passes with a warning. |
 | `research-first` | No new infra and no pinned version without research in the session. |
-| `no-shell-edit` | No file edit through the shell. A redirect to a scratch file in the temporary folder passes. |
+| `no-shell-edit` | No file edit through the shell. A scratch file in the temporary folder is free, also after a `cd` to that folder. |
 | `english-code`, `test-id`, `test-skip` | Code in English, `data-testid` on interactive elements, no skipped or focused test. |
 | `e2e-container`, `e2e-spec` | E2E only in a container, with page objects. |
 | `refactor-on-green` | A reminder to screen the principles when the suite turns green. |

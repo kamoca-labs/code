@@ -86,9 +86,19 @@ export function splitHeredocs(command: string): { outer: string, bodies: Heredoc
 const ASSIGNMENT =/(?:^|[\s;&|(])([A-Za-z_]\w*)=("[^"`]*"|'[^']*'|[^\s;&|()"'`]*)/g
 const VARIABLE = /\$(?:\{(\w+)\}|(\w+))/g
 const NEW_TEMPORARY = /\$\(mktemp[^)]*\)/g
+const TEMPORARY_WITH_DEFAULT = /\$\{TMPDIR:?-\/tmp\/?\}/g
+
+const withoutPrivate = (file: string) => file.replace(/^\/private(?=\/(tmp|var)\/)/, '')
+const isInside = (file: string, folder: string) => file.startsWith(`${withoutPrivate(folder)}/`)
+
+export function isScratch(file: string, root: string): boolean {
+  if (!path.isAbsolute(file)) return false
+  const resolved = withoutPrivate(path.resolve(file))
+  return ['/tmp', os.tmpdir()].some((folder) => isInside(resolved, folder)) && !isInside(resolved, root)
+}
 
 export function expandVariablesWithOneValue(command: string): string {
-  const text = command.replace(NEW_TEMPORARY, path.join(os.tmpdir(), 'mktemp'))
+  const text = command.replace(TEMPORARY_WITH_DEFAULT, '${TMPDIR}').replace(NEW_TEMPORARY, path.join(os.tmpdir(), 'mktemp'))
   const values = new Map<string, string | null>([['TMPDIR', os.tmpdir()]])
   const expand = (value: string) => value.replace(VARIABLE, (match, braced, bare) => values.get(braced ?? bare) ?? match)
   for (const [, name, raw] of text.matchAll(ASSIGNMENT)) {

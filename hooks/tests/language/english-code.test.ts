@@ -4,7 +4,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
-import { ROOT, rulePath, SESSION, setupProject } from '../helpers.ts'
+import { ROOT, rulePath, sandbox, SESSION, setupProject } from '../helpers.ts'
 
 const RULE = rulePath('english-code')
 const FRENCH_LABEL = "const label = 'Utilisateur non trouv\u00e9'"
@@ -78,6 +78,18 @@ test('still denies non-English text in source files whose name only mentions a t
   for (const file of ['src/testing.ts', 'app/Support/TestData.php', 'src/latest.ts']) {
     assert.strictEqual(write(file, FRENCH_LABEL).status, 2, file)
   }
+})
+
+test('ignores a scratch file outside the project', () => {
+  for (const file of ['/tmp/probe.ts', '/private/tmp/probe.ts', path.join(os.tmpdir(), 'probe.py')]) {
+    assert.strictEqual(write(file, FRENCH_LABEL).status, 0, file)
+  }
+})
+
+test('denies a project file by its absolute path, when the project is in a temporary folder', () => {
+  const box = sandbox()
+  const file = path.join(box.projectDir, 'src', 'user.ts')
+  assert.strictEqual(box.pre('english-code', 'Write', { file_path: file, content: FRENCH_LABEL }).status, 2)
 })
 
 test('only the new text is checked, so editing a legacy file in English passes', () => {
