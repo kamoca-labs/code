@@ -115,7 +115,11 @@ test('the agents keep their roles apart, and none runs the full suite or commits
 })
 
 test('every agent has only the tools of its role, so it opens with little context', () => {
-  for (const agent of AGENTS) assert.match(agentText(agent), /auditor$|runner$/.test(agent) ? READ_ONLY : WRITES, agent)
+  for (const agent of AGENTS.filter((name) => name !== 'frontend/coder')) assert.match(agentText(agent), /auditor$|runner$/.test(agent) ? READ_ONLY : WRITES, agent)
+})
+
+test('the front-end coder also has the browser, to look at its own screen in its own tab', () => {
+  for (const line of [/^tools: Read, Edit, Write, Bash, mcp__Claude_Browser__\*$/m, /in a tab that you open and close/, /The coordinator still proves the appearance/]) assert.match(agentText('frontend/coder'), line)
 })
 
 test('the common rules say how to edit a file, and which runs belong to the coordinator', () => {
