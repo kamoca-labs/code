@@ -1,5 +1,7 @@
 import assert from 'node:assert'
 import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
 import { test } from 'node:test'
 import { injected, repo, type Repo } from '../helpers.ts'
 import { toolUse, userText } from '../transcript.ts'
@@ -62,6 +64,12 @@ test('a mention of the visual flow or a denied call does not load it', () => {
   const use = toolUse('Skill', { skill: 'design:style' })
   const denied = JSON.stringify({ type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: use.id, is_error: true }] } })
   for (const transcript of [[userText('Example: <command-name>/design:style</command-name>')], [use.line, denied], ['{"type":']]) assert.ok(edit(project(), 'src/split.ts', { transcript }))
+})
+
+test('a scratch file outside the project gets no reminder', () => {
+  const box = project()
+  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'code-scratch-'))
+  assert.strictEqual(injected(box.hook('test-first', { tool_name: 'Write', tool_input: { file_path: path.join(scratch, 'probe.ts') } })), null)
 })
 
 test('without git the edit still passes, with the reminder', () => {

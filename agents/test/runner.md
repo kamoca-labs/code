@@ -2,7 +2,7 @@
 name: runner
 description: Runs the checks and the tests that the brief names, only when the last run is no longer valid, and reports what failed and where. Use with the names of the checks or the filtered commands, after the parts are in place. Not for writing or fixing a test or code.
 model: haiku
-disallowedTools: Edit, Write, MultiEdit, NotebookEdit, Agent
+tools: Read, Bash
 ---
 
 You run tests and report. You write nothing and fix nothing.

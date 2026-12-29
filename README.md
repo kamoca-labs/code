@@ -75,7 +75,7 @@ agents/
 | `code:test:e2e` | How the user uses the product, not everything that it can do. It answers `NO NEW E2E` when a spec already covers the journey. |
 | `code:test:runner` | Reads the last run first. It runs a check only when the files changed. It is the only agent that the hooks let run one. |
 
-Who starts an agent chooses its model by the item, the smallest one that does it well. Only the runner has a fixed one (Haiku), because it decides nothing. Mockups and visual review belong to the plugin `design`.
+Who starts an agent chooses its model by the item, the smallest one that does it well. Only the runner has a fixed one (Haiku), because it decides nothing. Each agent has only the tools of its role, so it opens with little context: the ones that write have `Read`, `Edit`, `Write` and `Bash`, the front-end coder also has the browser of the desktop app, and the auditors and the runner have `Read` and `Bash`. Mockups and visual review belong to the plugin `design`.
 
 ## Hooks
 
@@ -88,7 +88,7 @@ The hooks act in a project whose setup is done. `setup-first` and `no-shell-edit
 | `filtered-tests` | A subagent never runs the full suite or the whole E2E, except `code:test:runner`. It and the main session run the full suite only through `check.ts`. A project with up to 10 test files can run its suite directly: it takes seconds. |
 | `push-gate` | Without a CI, no push of code while a check is red, stale or never ran. A check that got no answer (no network) passes with a warning. |
 | `research-first` | No new infra and no pinned version without research in the session. |
-| `no-shell-edit` | No file edit through the shell. A redirect to a scratch file in the temporary folder passes. |
+| `no-shell-edit` | No file edit through the shell. A scratch file in the temporary folder is free, also after a `cd` to that folder. |
 | `english-code`, `test-id`, `test-skip` | Code in English, `data-testid` on interactive elements, no skipped or focused test. |
 | `e2e-container`, `e2e-spec` | E2E only in a container, with page objects. |
 | `refactor-on-green` | A reminder to screen the principles when the suite turns green. |

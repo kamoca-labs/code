@@ -190,7 +190,109 @@ test('a file of the project stays denied, even when the project is in a temporar
   for (const target of [`${box.projectDir}/src/a.ts`, '/tmp/../etc/hosts', '/tmp/$NAME', '/etc/hosts']) {
     assert.strictEqual(box.pre('no-shell-edit', 'Bash', { command: `echo x > ${target}` }).status, 2, target)
   }
-  assertDenied(['S=/tmp/a; S=src; echo x > $S/a.ts', 'cd /tmp && echo x > a.ts', "sed -i 's/a/b/' /tmp/a.ts"])
+  assertDenied(['S=/tmp/a; S=src; echo x > $S/a.ts'])
+})
+
+test('allows a relative target after a cd to a scratch folder', () => {
+  assertAllowed([
+    'cd /tmp && echo x > a.ts',
+    'cd /tmp/x; echo x > a.ts',
+    'cd /tmp/x\necho x >> logs/a.log',
+    'cd "/private/tmp/x" && ls | tee out.txt',
+    'cd /tmp/x && echo x > ../a.ts',
+    'S=/tmp/x; mkdir -p $S && cd $S\necho x > a.ts',
+    "cd /tmp/x && cat > a.py <<'EOF'\nprint(1)\nEOF\necho y > b",
+    'ls && cd /tmp/x && echo x > a',
+    'S=/tmp/x && cd $S; echo a > f',
+  ])
+})
+
+test('denies a relative target when the folder is not surely a scratch folder', () => {
+  assertDenied([
+    'cd /tmp/x && echo a > ../../etc/f',
+    'cd /tmp/x && echo a > ~/f',
+    'cd /tmp/x && echo a > {b,../../etc/f}',
+    'cd /tmp/x && echo a > `echo /etc/f`',
+    'cd /etc && echo a > f',
+    'cd /tmp/x && cd /etc && echo a > f',
+    'cd /tmp/x && cd src && echo a > f',
+    'cd /tmp/x && cd "$UNKNOWN" && echo a > f',
+    'cd /tmp/x && cd && echo a > f',
+    'cd /tmp/x; pushd /etc; echo a > f',
+    'cd /tmp/x; eval "cd /etc"; echo a > f',
+    'cd /tmp/x; command cd /etc; echo a > f',
+    'cd /tmp/x || echo a > f',
+    'cd /tmp/x && false || echo a > f',
+    'false || cd /tmp/x && echo a > f',
+    '(cd /tmp/x); echo a > f',
+    '(cd /tmp/x && ls); echo a > f',
+    'ls $(true; cd /tmp/x; true); echo a > f',
+    'cd /tmp/x | cat; echo a > f',
+    'ls | cd /tmp/x; echo a > f',
+    'ls |\ncd /tmp/x\necho a > f',
+    'cd /tmp/x & echo a > f',
+    'cd /tmp/x && sleep 1 & echo a > f',
+    'false && cd /tmp/x; echo a > f',
+    'if false; then\ncd /tmp/x\nfi\necho a > f',
+    'false && {\ncd /tmp/x\n}\necho a > f',
+    'cd /tmp/x && docker compose exec -T app tee f',
+    'CI=1 npm test && cd /tmp/x; echo a > f',
+    'CI=1 npm test && cd /tmp/x\necho a > f',
+    'cd /tmp/x && \\cd /etc && echo a > f',
+    'cd /tmp/x; chdir /etc; echo a > f',
+  ])
+})
+
+test('allows an in-place editor when every file is scratch', () => {
+  assertAllowed([
+    "sed -i 's/a/b/' /tmp/a.ts",
+    "sed -i '' 's/a/b/' /tmp/a.ts /private/tmp/b.ts",
+    "sed -i.bak -e 's/a/b/' -e 's/c/d/' /tmp/a.ts",
+    "sed --in-place 's/a/b/' /tmp/a.ts 2>/dev/null",
+    "cd /tmp/x && sed -i 's/a/b/' a.ts",
+    "perl -pi -e 's/a/b/' /tmp/a.ts",
+    "cd /tmp/x && perl -i.bak -pe 's/a/b/' a.ts",
+  ])
+})
+
+test('denies an in-place editor when a file is not surely scratch', () => {
+  assertDenied([
+    "sed -i 's/a/b/' /tmp/a.ts /etc/hosts",
+    "sed -i src/a.ts -e 's/a/b/' /tmp/a.ts",
+    "sed -i 's/a/b/'",
+    "sed -i 's/a/b/' /tmp/*.ts",
+    "sed -i 's/a/b/' /tmp/$NAME",
+    "sed -i 's/a/b/' a.ts",
+    "sed -i --follow-symlinks 's/a/b/' /tmp/a.ts",
+    "cd /tmp/x && sed -i 's/a/b/' ~/a.ts",
+    "ls | xargs sed -i 's/a/b/' /tmp/a.ts",
+    "docker compose exec -T app sed -i 's/a/b/' /tmp/a.ts",
+    'perl -pi script.pl /tmp/a.ts',
+    "perl -pi -e 's/a/b/' /tmp/a.ts src/a.ts",
+    `perl -pi -e 'open(F, ">", "f")' /tmp/a.ts`,
+  ])
+})
+
+test('takes the default of TMPDIR as the temporary folder', () => {
+  assertAllowed([
+    'echo a > ${TMPDIR:-/tmp}/out.txt',
+    'S="${TMPDIR:-/tmp}/x"; echo a > $S/out.txt',
+    'cd "${TMPDIR:-/tmp}" && echo a > out.txt',
+  ])
+  assertDenied([
+    'TMPDIR=src; echo a > ${TMPDIR:-/tmp}/out.txt',
+    'echo a > ${OUT:-/tmp}/out.txt',
+  ])
+})
+
+test('after a cd to scratch, a file of a project in a temporary folder stays denied', () => {
+  const box = sandbox()
+  const commands = [
+    `cd ${box.projectDir} && echo x > a.ts`,
+    `cd /tmp && echo x > ${box.projectDir}/a.ts`,
+    `sed -i 's/a/b/' ${box.projectDir}/a.ts`,
+  ]
+  for (const command of commands) assert.strictEqual(box.pre('no-shell-edit', 'Bash', { command }).status, 2, command)
 })
 
 test('allows a command that it cannot interpret', () => {

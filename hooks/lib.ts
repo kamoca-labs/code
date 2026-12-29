@@ -60,12 +60,45 @@ export function shellCommands(command: string): string[] {
   return shellCode(command).split(SEGMENT).map((segment) => segment.trim()).filter(Boolean)
 }
 
-const ASSIGNMENT = /(?:^|[\s;&|(])([A-Za-z_]\w*)=("[^"`]*"|'[^']*'|[^\s;&|()"'`]*)/g
+const HEREDOC_MARKER = /(?<!<)<<(-?)[ \t]*(['"\\]?)([\w.-]+)/g
+
+export type HeredocBody = { text: string, substitutes: boolean }
+
+export function splitHeredocs(command: string): { outer: string, bodies: HeredocBody[] } {
+  const lines = command.split('\n')
+  const outer: string[] = []
+  const bodies: HeredocBody[] = []
+  let next = 0
+  while (next < lines.length) {
+    const line = lines[next++]
+    outer.push(line)
+    for (const [, dash, quote, delimiter] of line.matchAll(HEREDOC_MARKER)) {
+      const end = lines.findIndex((text, index) => index >= next && (dash ? text.replace(/^\t+/, '') : text) === delimiter)
+      if (end < 0) break
+      const text = lines.slice(next, end).join('\n')
+      bodies.push({ text, substitutes: !quote && /\$\(|`/.test(text) })
+      next = end + 1
+    }
+  }
+  return { outer: outer.join('\n'), bodies }
+}
+
+const ASSIGNMENT =/(?:^|[\s;&|(])([A-Za-z_]\w*)=("[^"`]*"|'[^']*'|[^\s;&|()"'`]*)/g
 const VARIABLE = /\$(?:\{(\w+)\}|(\w+))/g
 const NEW_TEMPORARY = /\$\(mktemp[^)]*\)/g
+const TEMPORARY_WITH_DEFAULT = /\$\{TMPDIR:?-\/tmp\/?\}/g
+
+const withoutPrivate = (file: string) => file.replace(/^\/private(?=\/(tmp|var)\/)/, '')
+const isInside = (file: string, folder: string) => file.startsWith(`${withoutPrivate(folder)}/`)
+
+export function isScratch(file: string, root: string): boolean {
+  if (!path.isAbsolute(file)) return false
+  const resolved = withoutPrivate(path.resolve(file))
+  return ['/tmp', os.tmpdir()].some((folder) => isInside(resolved, folder)) && !isInside(resolved, root)
+}
 
 export function expandVariablesWithOneValue(command: string): string {
-  const text = command.replace(NEW_TEMPORARY, path.join(os.tmpdir(), 'mktemp'))
+  const text = command.replace(TEMPORARY_WITH_DEFAULT, '${TMPDIR}').replace(NEW_TEMPORARY, path.join(os.tmpdir(), 'mktemp'))
   const values = new Map<string, string | null>([['TMPDIR', os.tmpdir()]])
   const expand = (value: string) => value.replace(VARIABLE, (match, braced, bare) => values.get(braced ?? bare) ?? match)
   for (const [, name, raw] of text.matchAll(ASSIGNMENT)) {

@@ -9,7 +9,8 @@ const HOOKS_DIR = path.join(ROOT, 'hooks')
 const SKILLS_DIR = path.join(ROOT, 'skills')
 const SKILLS = ['audit', 'code', 'setup']
 const AGENTS = ['backend/auditor', 'backend/coder','frontend/auditor', 'frontend/coder', 'test/backend/feature', 'test/backend/unit', 'test/e2e', 'test/frontend/feature', 'test/frontend/unit', 'test/runner']
-const READ_ONLY = /^disallowedTools: Edit, Write, MultiEdit, NotebookEdit, Agent$/m
+const READ_ONLY = /^tools: Read, Bash$/m
+const WRITES = /^tools: Read, Edit, Write, Bash$/m
 const FOLDERS = ['clean-code', 'flow', 'language', 'principles', 'test', 'test/e2e']
 const RULE_FOLDERS = ['flow', 'language', 'test', 'test/e2e']
 const FLOW_REFERENCES = ['flow/agents', 'flow/atdd', 'flow/change', 'flow/checks', 'flow/screening', 'test/acceptance-criteria', 'test/e2e/e2e-container', 'test/e2e/e2e-performance', 'test/filtered-tests', 'test/real-world-edges']
@@ -111,6 +112,19 @@ test('the agents keep their roles apart, and none runs the full suite or commits
   const common = read('skills/code/references/flow/agents.md')
   for (const line of [/Never write production code/, /Never run the full suite/, /Never commit/, /Never skip, focus or weaken/, /Never edit a test/]) assert.match(common, line)
   for (const agent of AGENTS.filter((name) => name.endsWith('auditor'))) assert.match(agentText(agent), READ_ONLY, agent)
+})
+
+test('every agent has only the tools of its role, so it opens with little context', () => {
+  for (const agent of AGENTS.filter((name) => name !== 'frontend/coder')) assert.match(agentText(agent), /auditor$|runner$/.test(agent) ? READ_ONLY : WRITES, agent)
+})
+
+test('the front-end coder also has the browser, to look at its own screen in its own tab', () => {
+  for (const line of [/^tools: Read, Edit, Write, Bash, mcp__Claude_Browser__\*$/m, /in a tab that you open and close/, /The coordinator still proves the appearance/]) assert.match(agentText('frontend/coder'), line)
+})
+
+test('the common rules say how to edit a file, and which runs belong to the coordinator', () => {
+  const common = read('skills/code/references/flow/agents.md').match(/^## Rules of every agent$([\s\S]*?)^## /m)?.[1] ?? ''
+  for (const line of [/`Read`, then `Edit` or `Write`, never the shell/, /literal absolute path in the temporary folder, or a relative one after a `cd` to a literal path there/, /full suite, the full coverage or the full lint/, /at the end, once, the lint and the types of your files/]) assert.match(common, line)
 })
 
 test('the runner only runs, and reads the last run before it decides', () => {

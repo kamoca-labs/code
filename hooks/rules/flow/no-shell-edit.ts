@@ -1,9 +1,33 @@
-import os from 'node:os'
 import path from 'node:path'
 import { projectRoot } from '../../checks.ts'
-import { deny, expandVariablesWithOneValue, readInput } from '../../lib.ts'
+import { deny, expandVariablesWithOneValue, isScratch, readInput } from '../../lib.ts'
 
-type Segment = { text: string, quoted: string[], heredocs: string[] }
+type Segment = { text: string, quoted: string[], heredocs: string[], joint: string }
+type Folder = string | null
+type Context = { folder: Folder, direct: boolean }
+type EditorSyntax = { flag: RegExp, script: RegExp, attachedScript: RegExp, firstIsScript: boolean }
+
+const SED: EditorSyntax = {
+  flag: /^(-(?=.)[nErsuz]*(i[\w.~-]*)?|--in-place(=.*)?|--quiet|--silent|--regexp-extended|--posix|--separate)$/,
+  script: /^(-[nErsuz]*[ef]|--expression|--file)$/,
+  attachedScript: /^--(expression|file)=/,
+  firstIsScript: true,
+}
+const PERL: EditorSyntax = {
+  flag: /^-(?=.)[nplaw0-9]*(i(\.\w+|~)?)?$/,
+  script: /^-[nplaw0-9]*[eE]$/,
+  attachedScript: /(?!)/,
+  firstIsScript: false,
+}
+const UNKNOWN_PATH = /[$`*?[{]|^~/
+const REDIRECT_ARGUMENT = /^(\d*|&)[<>]/
+const BARE_REDIRECT = /^(\d*|&)[<>]+\|?$/
+const GROUPING = /[()]|^\s*(\{|if|while|until|for|case|select|function|coproc)(\s|$)/
+const BACKGROUND = /(?<![<>&|])&(?![<>&])/
+const FOLDER_CHANGE = /^(cd|_d|chdir|pushd|popd|eval|source)$/
+const ASSIGNMENT_WORD = /^[A-Za-z_]\w*=/
+const SELDOM_FAILS = /^(cd|mkdir|rm)$/
+const BRANCH = ['|', '||']
 
 const MARK = '\u0001'
 const MARKED = new RegExp(`${MARK}(\\d+)${MARK}`, 'g')
@@ -41,12 +65,12 @@ const program = (token: string) => token.split('/').at(-1) || ''
 function parse(command: string): Segment[] | null {
   const segments: Segment[] = []
   const pending: { delimiter: string, segment: Segment }[] = []
-  let current: Segment = { text: '', quoted: [], heredocs: [] }
+  let current: Segment = { text: '', quoted: [], heredocs: [], joint: '' }
   let i = 0
 
-  const split = () => {
-    segments.push(current)
-    current = { text: '', quoted: [], heredocs: [] }
+  const split = (joint: string) => {
+    segments.push({ ...current, joint })
+    current = { text: '', quoted: [], heredocs: [], joint: '' }
   }
 
   const heredocEnd = (from: number, delimiter: string): [string, number] => {
@@ -130,7 +154,7 @@ function parse(command: string): Segment[] | null {
     } else if (char === '`') {
       const end = command.indexOf('`', i + 1)
       if (end < 0) return null
-      quote(command.slice(i + 1, end))
+      quote(command.slice(i, end + 1))
       i = end + 1
     } else if (char === '\\') {
       current.text += command[i + 1] === '\n' ? ' ' : '_'
@@ -155,38 +179,92 @@ function parse(command: string): Segment[] | null {
         segment.heredocs.push(body)
         i = Math.min(end + 1, command.length)
       }
-      split()
+      split('\n')
     } else if (two === '&&' || two === '||') {
-      split()
+      split(two)
       i += 2
     } else if (char === ';' || (char === '|' && !current.text.endsWith('>'))) {
-      split()
+      split(char)
       i++
     } else {
       current.text += char
       i++
     }
   }
-  split()
+  split('')
   return segments
 }
 
-const withoutPrivate = (file: string) => file.replace(/^\/private(?=\/(tmp|var)\/)/, '')
-const isInside = (file: string, folder: string) => file.startsWith(`${withoutPrivate(folder)}/`)
+const words = (segment: Segment) => segment.text.split(/\s+/).filter(Boolean)
 
-function safeTarget(target: string): boolean {
-  if (SAFE_TARGET.test(target)) return true
-  if (!path.isAbsolute(target) || /[$`*]/.test(target)) return false
-  const file = withoutPrivate(path.resolve(target))
-  return ['/tmp', os.tmpdir()].some((folder) => isInside(file, folder)) && !isInside(file, projectRoot(input.cwd))
+function foldersOf(segments: Segment[]): Folder[] {
+  const trusted = !segments.some((segment) => GROUPING.test(segment.text) || BACKGROUND.test(segment.text))
+  let folder: Folder = null
+  let operator = ''
+  let chainSucceeds = true
+  let conditional = false
+  return segments.map((segment) => {
+    const tokens = words(segment).map((token) => unmark(token, segment))
+    if (!tokens.length) {
+      if (segment.joint !== '\n') operator = segment.joint
+      return folder
+    }
+    const before = operator
+    operator = segment.joint
+    const startsList = ['', ';', '\n'].includes(before)
+    if (before === '||' || (startsList && conditional)) folder = null
+    if (startsList) {
+      chainSucceeds = true
+      conditional = false
+    }
+    const current = folder
+    if (tokens[0] === '.' || tokens.some((token) => FOLDER_CHANGE.test(token))) {
+      folder = trusted && !BRANCH.includes(before) && !BRANCH.includes(segment.joint) ? cdTarget(tokens) : null
+      conditional = before === '&&' && !chainSucceeds
+    }
+    const launched = tokens.find((token) => !ASSIGNMENT_WORD.test(token))
+    chainSucceeds &&= !launched || SELDOM_FAILS.test(launched)
+    return current
+  })
 }
 
-function redirectsToFile(segment: Segment): boolean {
+function cdTarget(tokens: string[]): Folder {
+  const [name, target] = tokens
+  const literal = tokens.length === 2 && name === 'cd' && path.isAbsolute(target) && !UNKNOWN_PATH.test(target)
+  return literal ? path.resolve(target) : null
+}
+
+function safeTarget(target: string, folder: Folder): boolean {
+  if (SAFE_TARGET.test(target)) return true
+  if (UNKNOWN_PATH.test(target) || (!folder && !path.isAbsolute(target))) return false
+  return isScratch(path.resolve(folder ?? '/', target), projectRoot(input.cwd))
+}
+
+function redirectsToFile(segment: Segment, folder: Folder): boolean {
   for (const match of segment.text.matchAll(REDIRECT)) {
     const target = unmark(match[1], segment).replace(/[)}]+$/, '')
-    if (target && !safeTarget(target)) return true
+    if (target && !safeTarget(target, folder)) return true
   }
   return false
+}
+
+function editsOnlyScratch(args: string[], syntax: EditorSyntax, folder: Folder): boolean {
+  const positionals: string[] = []
+  let scripted = false
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i]
+    if (REDIRECT_ARGUMENT.test(arg)) {
+      if (BARE_REDIRECT.test(arg)) i++
+    } else if (syntax.script.test(arg)) {
+      scripted = true
+      i++
+    } else if (syntax.attachedScript.test(arg)) scripted = true
+    else if (arg.startsWith('-')) {
+      if (!syntax.flag.test(arg)) return false
+    } else if (arg) positionals.push(arg)
+  }
+  const files = scripted ? positionals : syntax.firstIsScript ? positionals.slice(1) : []
+  return files.length > 0 && files.every((file) => safeTarget(file, folder))
 }
 
 function opensForWriting(body: string): boolean {
@@ -200,34 +278,35 @@ function inlineScript(name: string, args: string[], segment: Segment, segments: 
   return inline ? [...segment.quoted, ...segment.heredocs].join('\n') : null
 }
 
-function writes(name: string, args: string[], segment: Segment, segments: Segment[]): boolean {
+function writes(name: string, args: string[], segment: Segment, segments: Segment[], { folder, direct }: Context): boolean {
   const flag = (pattern: RegExp) => args.some((arg) => pattern.test(arg))
+  const onlyScratch = (syntax: EditorSyntax) => direct && editsOnlyScratch(args, syntax, folder)
   switch (name) {
-    case 'sed': return flag(/^-[A-Za-z]*i|^--in-place(=|$)/)
+    case 'sed': return flag(/^-[A-Za-z]*i|^--in-place(=|$)/) && !onlyScratch(SED)
     case 'awk': case 'gawk': return args.some((arg, index) => (arg === '-i' || arg === '--include') && args[index + 1] === 'inplace') || flag(/^(-iinplace|--include=inplace)$/)
     case 'ed': return true
     case 'ex': return args.includes('-s')
-    case 'tee': return args.some((arg) => !arg.startsWith('-') && !REDIRECTION.test(arg) && !safeTarget(arg))
+    case 'tee': return args.some((arg) => !arg.startsWith('-') && !REDIRECTION.test(arg) && !safeTarget(arg, direct ? folder : null))
     case 'truncate': return args.some((arg) => !arg.startsWith('-'))
     case 'dd': return args.some((arg) => arg.startsWith('of=') && !SAFE_TARGET.test(arg.slice(3)))
     case 'install': return !flag(/^(-[A-Za-z]*d[A-Za-z]*|--directory)$/) && args.some((arg) => !arg.startsWith('-'))
   }
-  const inplace = (name === 'perl' && flag(/^-[nplaFCsSwWtTuUc0-9]*i/)) || (name === 'ruby' && flag(/^-[nplaFCswWc0-9]*i/))
+  const inplace = (name === 'perl' && flag(/^-[nplaFCsSwWtTuUc0-9]*i/) && !onlyScratch(PERL)) || (name === 'ruby' && flag(/^-[nplaFCswWc0-9]*i/))
   const body = inlineScript(name, args, segment, segments)
   return inplace || (body !== null && (WRITER.test(body) || opensForWriting(body)))
 }
 
-function runsEditor(segment: Segment, segments: Segment[]): boolean {
-  const tokens = segment.text.split(/\s+/).filter(Boolean)
+function runsEditor(segment: Segment, segments: Segment[], folder: Folder): boolean {
+  const tokens = words(segment)
   let first = 0
-  while (first < tokens.length && /^[A-Za-z_]\w*=/.test(tokens[first])) first++
+  while (first < tokens.length && ASSIGNMENT_WORD.test(tokens[first])) first++
   if (first >= tokens.length) return false
   const scan = WRAPPERS.has(program(unmark(tokens[first], segment)))
   const last = scan ? tokens.length : first + 1
   for (let k = first; k < last; k++) {
     const name = program(unmark(tokens[k], segment))
     if (COMMAND_POSITION_ONLY.has(name) && k !== first && !PREFIXES.has(program(tokens[k - 1]))) continue
-    if (writes(name, tokens.slice(k + 1).map((token) => unmark(token, segment)), segment, segments)) return true
+    if (writes(name, tokens.slice(k + 1).map((token) => unmark(token, segment)), segment, segments, { folder, direct: k === first })) return true
   }
   return false
 }
@@ -235,7 +314,9 @@ function runsEditor(segment: Segment, segments: Segment[]): boolean {
 function editsFile(command: string): boolean {
   try {
     const segments = parse(command)
-    return !!segments && segments.some((segment) => redirectsToFile(segment) || runsEditor(segment, segments))
+    if (!segments) return false
+    const folders = foldersOf(segments)
+    return segments.some((segment, index) => redirectsToFile(segment, folders[index]) || runsEditor(segment, segments, folders[index]))
   } catch {
     return false
   }
