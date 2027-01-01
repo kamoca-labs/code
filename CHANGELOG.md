@@ -1,5 +1,16 @@
 # Changelog
 
+## 5.3.1 (2027-01-01)
+
+### Changed
+
+- `real-world-edges.md`: the slow answer, the answers out of order, the refused save and the thing that vanishes while it is open. A feature that saves or sends something always has the first three kinds of scenario.
+
+### Fixed
+
+- `filtered-tests`: a test name and `--test <file>` are filters of `cargo test` and `cargo nextest run`. In 42 denials of the two hooks in one project, 10 were of this kind.
+- `no-shell-edit`: a scratch file named by a `for` loop over plain names is free, as in `for n in lint unit; do … > /tmp/$n.txt; done`. It was 3 of the 42.
+
 ## 5.3.0 (2026-12-29)
 
 ### Changed
