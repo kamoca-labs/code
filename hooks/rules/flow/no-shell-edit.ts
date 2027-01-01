@@ -1,6 +1,6 @@
 import path from 'node:path'
 import { projectRoot } from '../../checks.ts'
-import { deny, expandVariablesWithOneValue, isScratch, readInput } from '../../lib.ts'
+import { deny, expandLoopNames, expandVariablesWithOneValue, isScratch, readInput } from '../../lib.ts'
 
 type Segment = { text: string, quoted: string[], heredocs: string[], joint: string }
 type Folder = string | null
@@ -325,6 +325,6 @@ function editsFile(command: string): boolean {
 // Acts in every session. A command that it cannot interpret passes.
 const input = readInput()
 
-if (editsFile(expandVariablesWithOneValue(input.tool_input.command || ''))) {
+if (editsFile(expandLoopNames(expandVariablesWithOneValue(input.tool_input.command || '')))) {
   deny('no-shell-edit', input)
 }
