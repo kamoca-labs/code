@@ -37,7 +37,7 @@ Filters by runner:
 | pytest | `pytest tests/<domain>`, `-k <name>` |
 | `node --test` | `node --test <test files>`, `--test-name-pattern <name>` |
 | go | `go test ./<package>/...`, `-run <name>` |
-| cargo | `cargo test <name>`, `-p <crate>` |
+| cargo | `cargo test <name>`, `--test <file>`, `-p <crate>` |
 | gradle / maven | `./gradlew test --tests <class>`, `mvn test -Dtest=<class>` |
 | mocha | `mocha <test files>`, `--grep <name>` |
 | unittest | `python -m unittest <module>` |

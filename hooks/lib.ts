@@ -85,6 +85,8 @@ export function splitHeredocs(command: string): { outer: string, bodies: Heredoc
 
 const ASSIGNMENT =/(?:^|[\s;&|(])([A-Za-z_]\w*)=("[^"`]*"|'[^']*'|[^\s;&|()"'`]*)/g
 const VARIABLE = /\$(?:\{(\w+)\}|(\w+))/g
+const LOOP = /\bfor\s+([A-Za-z_]\w*)\s+in\s+([^;\n]+)/g
+const PLAIN_NAME = /^\w[\w-]*(\.[\w-]+)*$/
 const NEW_TEMPORARY = /\$\(mktemp[^)]*\)/g
 const TEMPORARY_WITH_DEFAULT = /\$\{TMPDIR:?-\/tmp\/?\}/g
 
@@ -106,6 +108,15 @@ export function expandVariablesWithOneValue(command: string): string {
     values.set(name, values.has(name) && values.get(name) !== value ? null : value)
   }
   return expand(text)
+}
+
+export function expandLoopNames(command: string): string {
+  return [...command.matchAll(LOOP)].reduce((text, [, name, words]) => {
+    const mentions = command.match(new RegExp(`(?<![\\w$.{/-])${name}\\b`, 'g')) || []
+    const names = words.trim().split(/\s+/)
+    if (mentions.length !== 1 || !names.every((each) => PLAIN_NAME.test(each))) return text
+    return text.replace(VARIABLE, (match, braced, bare) => (braced ?? bare) === name ? names[0] : match)
+  }, command)
 }
 
 export function launchedCommands(command: string): string[] {
@@ -221,7 +232,23 @@ export function unfiltered(args: string): boolean {
   return !tokens.some((token, index) => isTestPath(token.replace(/^['"]|['"]$/g, ''), tokens[index - 1]))
 }
 
-const CI_CONFIGS = ['.github/workflows', '.gitlab-ci.yml', 'bitbucket-pipelines.yml', '.circleci/config.yml', 'Jenkinsfile', 'azure-pipelines.yml', '.drone.yml', '.woodpecker.yml']
+const CARGO_RUN = /\bcargo\s+(?:\+\S+\s+)?(?:test|nextest\s+run)\b([^>]*)/
+const CARGO_VALUE = /^(-[jFZ]|--(jobs|features|target|target-dir|manifest-path|profile|color|message-format|exclude|config|package))$/
+const CARGO_TARGET = /^--(test|bin|example|bench)$/
+const CARGO_TARGET_NAME = /^--(test|bin|example|bench)=[\w-]+$/
+
+function cargoSelects(segment: string): boolean {
+  const args = CARGO_RUN.exec(segment)?.[1].split(/\s--(?:\s|$)/)[0] ?? ''
+  const tokens = args.replace(/['"]/g, ' ').trim().split(/\s+/)
+  return tokens.some((token, index) => CARGO_TARGET_NAME.test(token) ||
+    (/^[A-Za-z_][\w:-]*$/.test(token) && (CARGO_TARGET.test(tokens[index - 1]) || !CARGO_VALUE.test(tokens[index - 1]))))
+}
+
+export function runsFullSuite(command: string): boolean {
+  return launchedCommands(command).some((segment) => testRunsArguments(segment).some(unfiltered) && !cargoSelects(segment))
+}
+
+const CI_CONFIGS =['.github/workflows', '.gitlab-ci.yml', 'bitbucket-pipelines.yml', '.circleci/config.yml', 'Jenkinsfile', 'azure-pipelines.yml', '.drone.yml', '.woodpecker.yml']
 const gitOutput = (root: string, args: string[]) => execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 3000 })
 
 export const hasCi = (root: string) => CI_CONFIGS.some((config) => fs.existsSync(path.join(root, config)))
@@ -273,7 +300,7 @@ export function suiteGreenSinceLastEdit(transcriptPath: string | undefined): boo
   entries.forEach((entry, index) => {
     for (const block of blocks(entry)) {
       if (isCodeEdit(block)) lastEdit = index
-      if (block.type === 'tool_use' && block.name === 'Bash' && passed.has(block.id) && testRunsArguments(block.input?.command || '').some(unfiltered)) lastGreen = index
+      if (block.type === 'tool_use' && block.name === 'Bash' && passed.has(block.id) && runsFullSuite(block.input?.command || '')) lastGreen = index
     }
   })
   return lastGreen > lastEdit

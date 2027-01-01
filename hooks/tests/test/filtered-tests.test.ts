@@ -80,6 +80,19 @@ test('allows a filtered run', () => {
   }
 })
 
+test('cargo takes a test name or a test file as a filter', () => {
+  const filtered = [
+    'cargo test updater', 'docker compose exec -T backend cargo test the_pc_knows 2>&1 | tail', 'cargo test --test phone',
+    'cargo test --workspace -j 2 dimming', 'sh -c "cargo test --workspace k_01"', 'cargo nextest run updater', 'cargo test --bin=server',
+  ]
+  const whole = [
+    'cargo test --workspace', 'cargo test -j 2', 'cargo test --target x86_64-pc-windows-gnu', 'cargo test --features updater',
+    'cargo test --lib', 'sh -c "cargo test"', 'cargo test > out.log', 'cargo test $NAME', 'cargo test -- --nocapture', 'cargo test --test',
+  ]
+  for (const command of filtered) assert.strictEqual(bash(command).status, 0, command)
+  for (const command of whole) assert.strictEqual(bash(command).status, 2, command)
+})
+
 test('checks every test run in a compound command', () => {
   for (const separator of [' && ', '; ', '\n', ' || ']) {
     assert.strictEqual(bash(`node --test tests/a.test.ts${separator}npm test`).status, 2, separator)

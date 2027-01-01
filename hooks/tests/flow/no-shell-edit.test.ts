@@ -185,6 +185,23 @@ test('allows a scratch file in a temporary folder, by its path or by a variable 
   ])
 })
 
+test('allows a scratch file with the name of a loop that lists plain names', () => {
+  assertAllowed([
+    'for n in lint coverage; do node check.ts run $n > /tmp/out-$n.txt 2>&1; done',
+    'for n in a b\ndo echo $n > "/tmp/logs/${n}.txt"\ndone',
+  ])
+  assertDenied([
+    'for n in ../src/a b; do echo x > /tmp/$n; done',
+    'for n in a ..; do echo x > /tmp/$n/src; done',
+    'for n in *.ts; do echo x > /tmp/$n; done',
+    'for n in $(ls); do echo x > /tmp/$n; done',
+    'for n in a b; do n=../src; echo x > /tmp/$n/c; done',
+    'for n in a b; do read n; echo x > /tmp/$n; done',
+    'for n in a b; do echo x > src/$n.ts; done',
+    'for n in a b; do echo $n; done; for n in ../src; do echo x > /tmp/$n; done',
+  ])
+})
+
 test('a file of the project stays denied, even when the project is in a temporary folder', () => {
   const box = sandbox()
   for (const target of [`${box.projectDir}/src/a.ts`, '/tmp/../etc/hosts', '/tmp/$NAME', '/etc/hosts']) {

@@ -1,5 +1,5 @@
 import { projectRoot, readConfig, runnableChecks } from '../../checks.ts'
-import { deny, expandVariablesWithOneValue, launchedCommands, readActiveInput, shellCommands, suiteRequired, testFileCount, testRunsArguments, unfiltered } from '../../lib.ts'
+import { deny, expandVariablesWithOneValue, launchedCommands, readActiveInput, runsFullSuite, shellCommands, suiteRequired, testFileCount, unfiltered } from '../../lib.ts'
 
 const SMALL_SUITE = 10
 const TEST_RUNNER_AGENT = 'code:test:runner'
@@ -34,7 +34,7 @@ function runsWholeE2e(segment: string): boolean {
   return args !== undefined && !E2E_FILTER.test(args) && unfiltered(args)
 }
 
-const fullSuite = (testRunsArguments(command).some(unfiltered) || launched.some(runsSuiteCheck)) && !smallSuite()
+const fullSuite = (runsFullSuite(command) || launched.some(runsSuiteCheck)) && !smallSuite()
 const fullCheck = shellCommands(command).some((segment) => CHECK_RUN.test(segment))
 
 if (input.agent_id && (fullSuite || launched.some(runsWholeE2e) || (fullCheck && input.agent_type !== TEST_RUNNER_AGENT))) deny('full-suite-subagent', input)
